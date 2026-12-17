@@ -12,10 +12,21 @@ export function loadClients(): ClientSite[] {
     if (!raw) return getStarterClients()
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed) || parsed.length === 0) return getStarterClients()
-    return parsed.filter(
-      (item): item is ClientSite =>
-        Boolean(item) && typeof (item as ClientSite).id === 'string' && typeof (item as ClientSite).businessName === 'string',
-    )
+    return parsed
+      .filter(
+        (item): item is ClientSite =>
+          Boolean(item) &&
+          typeof (item as ClientSite).id === 'string' &&
+          typeof (item as ClientSite).businessName === 'string',
+      )
+      .map((item) => ({
+        ...item,
+        addons: {
+          ...item.addons,
+          aiHelper: item.addons?.aiHelper ?? true,
+          motion3d: item.addons?.motion3d ?? true,
+        },
+      }))
   } catch {
     return getStarterClients()
   }

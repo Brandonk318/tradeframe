@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { MEDIA_CATALOG } from '../data/mediaCatalog'
 import { FONT_PAIRS, RADIUS_MODES, THEMES } from '../data/themes'
 import type { ClientSite, PhotoSlot } from '../types/site'
+import { renderHelperAvatarSvg, resolveHelperProfile } from './helperAvatars'
 import { renderLogoSvgString } from './logoSvg'
 import { isLocalUploadRef, loadUploadedDataUrl } from './mediaStore'
 import { generateInterviewBriefMd, slugify } from './siteCodec'
@@ -59,6 +60,7 @@ export function buildExportCss(site: ClientSite): string {
   --r-sm: ${r.sm};
   --r-md: ${r.md};
   --r-lg: ${r.lg};
+  --tf-accent: ${t.accent};
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -153,11 +155,34 @@ form.quote input, form.quote select, form.quote textarea { width: 100%; padding:
 footer { padding: 36px 0 80px; font-size: 14px; color: var(--muted); }
 .foot-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
 .mob-bar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--rule); padding: 10px 14px; gap: 10px; }
+[data-tilt] { perspective: 1100px; transform-style: preserve-3d; transition: transform .24s cubic-bezier(.22,1,.36,1), box-shadow .24s ease; box-shadow: 0 22px 44px -22px rgba(15,23,42,.34); }
+[data-reveal] { opacity: 0; transform: perspective(900px) translate3d(0,18px,-14px) rotateX(4deg); transition: opacity .5s ease, transform .54s cubic-bezier(.22,1,.36,1); }
+[data-reveal].is-in { opacity: 1; transform: none; }
+.tf-av-svg { display: block; overflow: visible; filter: drop-shadow(0 5px 8px rgba(15,23,42,.18)); animation: av-bob 3.6s ease-in-out infinite; }
+@keyframes av-bob { 0%,100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+.ai-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.ai-fab { display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); box-shadow: 0 14px 30px -10px rgba(15,23,42,.3); cursor: pointer; }
+.ai-fab-av { width: 44px; height: 44px; border-radius: 999px; background: var(--surface-alt); display: grid; place-items: center; }
+.ai-fab strong { display: block; font-family: var(--font-display); font-size: 13.5px; text-align: left; }
+.ai-fab span { display: block; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--muted); text-align: left; }
+.ai-box { width: min(340px, calc(100vw - 28px)); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); box-shadow: 0 24px 48px -14px rgba(15,23,42,.36); overflow: hidden; }
+.ai-box[hidden] { display: none; }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: var(--surface-alt); border-bottom: 1px solid var(--rule); }
+.ai-log { max-height: 220px; overflow-y: auto; padding: 12px; display: grid; gap: 8px; }
+.ai-m { padding: 9px 11px; border-radius: var(--r-md); font-size: 13px; max-width: 90%; margin: 0; }
+.ai-m.bot { background: var(--surface-alt); justify-self: start; }
+.ai-m.usr { background: var(--accent); color: var(--accent-ink); justify-self: end; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.ai-chips button { padding: 5px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--bg); font-size: 11.5px; cursor: pointer; }
+.ai-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 10px; border-top: 1px solid var(--rule); }
+.ai-form input { padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: inherit; }
+@media (prefers-reduced-motion: reduce) { [data-tilt], [data-reveal], .tf-av-svg { animation: none !important; transition: none !important; transform: none !important; opacity: 1 !important; } }
 @media (max-width: 900px) {
   .nav-links { display: none; }
   .hero-split, .hero-collage, .hero-framed .top, .stats, .cards-2, .tiers, .gal-bento, .gal-grid, .steps, .crew-box, .reviews, .cta-grid { grid-template-columns: 1fr; }
   .ledger-row { grid-template-columns: 1fr; gap: 6px; }
   .mob-bar { display: grid; grid-template-columns: 1fr 1fr; }
+  .ai-wrap { right: 12px; bottom: 72px; }
 }
 `
 }
@@ -204,6 +229,72 @@ if (form) {
     }
   });
 }
+if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('[data-tilt]').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
+      var r = el.getBoundingClientRect();
+      var rx = ((0.5 - (e.clientY - r.top) / Math.max(1, r.height)) * 9).toFixed(2);
+      var ry = (((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 9).toFixed(2);
+      el.style.transform = 'perspective(1100px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+    });
+    el.addEventListener('pointerleave', function () {
+      el.style.transform = '';
+    });
+  });
+  var revEls = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window && revEls.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.08 });
+    revEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revEls.forEach(function (el) { el.classList.add('is-in'); });
+  }
+} else {
+  document.querySelectorAll('[data-reveal]').forEach(function (el) { el.classList.add('is-in'); });
+}
+document.querySelectorAll('[data-ai-helper]').forEach(function (root) {
+  var fab = root.querySelector('[data-ai-fab]');
+  var box = root.querySelector('[data-ai-box]');
+  var close = root.querySelector('[data-ai-close]');
+  var log = root.querySelector('[data-ai-log]');
+  var f = root.querySelector('[data-ai-form]');
+  var inp = f ? f.querySelector('input') : null;
+  var data = {};
+  try { data = JSON.parse(root.getAttribute('data-ai-json') || '{}'); } catch (e) {}
+  function addMsg(txt, cls) {
+    if (!log) return;
+    var p = document.createElement('p');
+    p.className = 'ai-m ' + cls;
+    p.textContent = txt;
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+  }
+  function reply(q) {
+    var s = String(q || '').toLowerCase();
+    if (/price|cost|rate|ballpark|quote|how much|\\$/.test(s)) return data.prices || data.fallback;
+    if (/fast|time|hour|when|today|long|open|book/.test(s)) return data.hours || data.fallback;
+    if (/area|where|city|serve|cover|local/.test(s)) return data.areas || data.fallback;
+    if (/licen|insur|warrant|permit/.test(s)) return data.license || data.fallback;
+    return data.fallback || 'Call us directly for a flat quote.';
+  }
+  function ask(q) {
+    var clean = String(q || '').trim();
+    if (!clean) return;
+    addMsg(clean, 'usr');
+    addMsg(reply(clean), 'bot');
+    if (inp) inp.value = '';
+  }
+  if (fab && box) fab.addEventListener('click', function () { box.hidden = !box.hidden; });
+  if (close && box) close.addEventListener('click', function () { box.hidden = true; });
+  root.querySelectorAll('[data-ai-chip]').forEach(function (btn) {
+    btn.addEventListener('click', function () { ask(btn.textContent); });
+  });
+  if (f && inp) f.addEventListener('submit', function (e) { e.preventDefault(); ask(inp.value); });
+});
 `
 }
 
@@ -226,16 +317,17 @@ function renderSectionHtml(site: ClientSite, imgs: ResolvedImageMap, type: strin
     if (variant === 'full-bleed') {
       return `<section class="hero-bleed" style="background-image:url('${esc(imgs.slots.hero)}')"><div class="wrap"><p class="mono">${esc(site.microNicheName)} · ${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:10px;max-width:14ch">${esc(site.headline)}</h1><p class="sub">${esc(site.subhead)}</p>${ctas}${tagHtml}</div></section>`
     }
+    const tilt = site.addons.motion3d ? ' data-tilt' : ''
     if (variant === 'collage') {
-      return `<section><div class="wrap hero-collage"><div><p class="mono">${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:8px">${esc(site.headline)}</h1><p class="sub">${esc(site.subhead)}</p>${ctas}${tagHtml}</div><div class="frame-a">${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}</div><div class="frame-b">${imgTag(imgs.slots.inset, site.photos.inset.alt, pos('inset'))}</div></div></section>`
+      return `<section><div class="wrap hero-collage"><div><p class="mono">${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:8px">${esc(site.headline)}</h1><p class="sub">${esc(site.subhead)}</p>${ctas}${tagHtml}</div><div class="frame-a"${tilt}>${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}</div><div class="frame-b"${tilt}>${imgTag(imgs.slots.inset, site.photos.inset.alt, pos('inset'))}</div></div></section>`
     }
     if (variant === 'framed') {
-      return `<section class="hero-framed"><div class="wrap"><div class="top"><div><p class="mono">${esc(site.microNicheName)} · ${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:8px">${esc(site.headline)}</h1></div><div><p class="sub" style="margin-top:0">${esc(site.subhead)}</p>${ctas}</div></div><div class="banner">${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}</div>${tagHtml}</div></section>`
+      return `<section class="hero-framed"><div class="wrap"><div class="top"><div><p class="mono">${esc(site.microNicheName)} · ${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:8px">${esc(site.headline)}</h1></div><div><p class="sub" style="margin-top:0">${esc(site.subhead)}</p>${ctas}</div></div><div class="banner"${tilt}>${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}</div>${tagHtml}</div></section>`
     }
-    return `<section><div class="wrap hero-split"><div><p class="mono">${esc(site.microNicheName)} · ${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:10px">${esc(site.headline)}</h1><p class="sub">${esc(site.subhead)}</p>${ctas}${tagHtml}</div><div class="hero-media">${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}${stampHtml ? `<div style="position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.92);border-radius:999px;padding:6px">${stampHtml}</div>` : ''}</div></div></section>`
+    return `<section><div class="wrap hero-split"><div><p class="mono">${esc(site.microNicheName)} · ${esc(site.city)}, ${esc(site.state)}</p><h1 style="margin-top:10px">${esc(site.headline)}</h1><p class="sub">${esc(site.subhead)}</p>${ctas}${tagHtml}</div><div class="hero-media"${tilt}>${imgTag(imgs.slots.hero, site.photos.hero.alt, pos('hero'))}${stampHtml ? `<div style="position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.92);border-radius:999px;padding:6px">${stampHtml}</div>` : ''}</div></div></section>`
   }
   if (type === 'stats') {
-    return `<section style="padding:0"><div class="wrap stats">${site.stats.map((s) => `<div><div class="stat-v">${esc(s.value)}</div><div class="stat-l">${esc(s.label)}</div></div>`).join('')}</div></section>`
+    return `<section style="padding:0"><div class="wrap stats"${site.addons.motion3d ? ' data-reveal' : ''}>${site.stats.map((s) => `<div><div class="stat-v">${esc(s.value)}</div><div class="stat-l">${esc(s.label)}</div></div>`).join('')}</div></section>`
   }
   if (type === 'services') {
     const head = `<div class="sec-head"><div><p class="mono">Services</p><h2 style="margin-top:6px">Clear scope. Flat rates.</h2></div><span class="mono">${esc(site.hours)}</span></div>`
@@ -306,6 +398,32 @@ export function buildStandaloneHtml(
       ? '<script src="./script.js" defer></script>'
       : `<script>\n${safeJs}\n</script>`
 
+  const helperProfile = resolveHelperProfile(
+    site.microNicheSlug,
+    site.parentNiche,
+    site.microNicheName,
+    site.businessName,
+  )
+  const helperJson = JSON.stringify({
+    prices: `Starting rates: ${site.services.map((s) => `${s.name} (${s.price})`).join(' · ')}. Call ${site.phone} for a flat quote.`,
+    hours: `Hours: ${site.hours}. Turnaround: ${site.services.slice(0, 2).map((s) => `${s.name} ${s.turnaround}`).join(' · ')}.`,
+    areas: `Serving ${site.serviceAreas.join(', ')} around ${site.city}, ${site.state}.`,
+    license: `${site.license}. Written scope on every job.`,
+    fallback: `Call ${site.phone} or use the estimate form for ${site.businessName}.`,
+  })
+  const helperSvg = renderHelperAvatarSvg(helperProfile.kind, 38, 'exp')
+  const helperHtml = site.addons.aiHelper
+    ? `<div class="ai-wrap" data-ai-helper data-ai-json="${esc(helperJson)}">
+    <div class="ai-box" data-ai-box hidden role="dialog" aria-label="${esc(helperProfile.mascotName)} AI Helper">
+      <div class="ai-head"><strong>${esc(helperProfile.mascotName)} · ${esc(helperProfile.objectLabel)}</strong><button type="button" class="btn" style="padding:4px 8px" data-ai-close aria-label="Close">×</button></div>
+      <div class="ai-log" data-ai-log><p class="ai-m bot">${esc(helperProfile.greeting)}</p></div>
+      <div class="ai-chips">${helperProfile.quickPrompts.map((p) => `<button type="button" data-ai-chip>${esc(p)}</button>`).join('')}</div>
+      <form class="ai-form" data-ai-form><input type="text" placeholder="Ask ${esc(helperProfile.mascotName)}..."><button class="btn btn-primary" type="submit">Go</button></form>
+    </div>
+    <button type="button" class="ai-fab" data-ai-fab><span class="ai-fab-av">${helperSvg}</span><span><strong>Ask ${esc(helperProfile.mascotName)}</strong><span>${esc(helperProfile.objectLabel)}</span></span></button>
+  </div>`
+    : ''
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -344,6 +462,7 @@ ${bodySections}
       <span>${esc(site.license)} · ${esc(site.hours)}</span>
     </div>
   </footer>
+  ${helperHtml}
   ${site.addons.mobileCallBar ? `<div class="mob-bar"><a class="btn" href="${telHref(site.phone)}">Call Now</a><a class="btn btn-primary" href="#quote">${esc(site.primaryCta)}</a></div>` : ''}
   ${footScript}
 </body>

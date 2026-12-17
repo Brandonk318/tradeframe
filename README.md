@@ -10,7 +10,9 @@ Fast, modular website engine built for the "build it first, sell it second" loca
 - **Anti-Slop Copy Guard:** Live word-count targets and cliché buzzword filter keep headlines, subheads, service lines, reviews, and FAQs short and scannable.
 - **Multi-Format Real Media:** 258 real Pexels photos (120 with `AVIF` + `WebP` + `JPG`, all 258 with `WebP` + `JPG` via `<picture>`), 40 transparent `PNG` circular trade stamps, and 16 inline `SVG` logo marks across `16:9`, `4:5`, `4:3`, `3:2`, `3:4`, and `1:1` framing — zero repeated photos on any demo site.
 - **5-Step Post-Close Interview:** Walk through basics, 12 toggleable add-ons, services & pricing, client photo swaps, domain/notes checklist, and a 3-question ROI call-math calculator live on the call.
-- **Export & Developer Handoff:** Download a developer `.zip` (`index.html`, `styles.css`, `script.js`, `client.config.json`, `interview-brief.md`, `CREDITS.md`, `images/`), a single-file offline `.html`, copy/import JSON, copy zero-chrome `#demo=` links (`lz-string`), and copy a 3-message outreach sequence.
+- **GPU 3D Motion & Visual Depth:** Interactive pointer-tilt perspective frames (`TiltStage`), layered floating proof cards, specular sheen, and `IntersectionObserver` 3D scroll reveals with `prefers-reduced-motion` support and zero heavy WebGL bloat.
+- **63 Micro-Niche AI Helpers & Custom Mascots:** Every single one of the 200 micro-niches renders a custom 3D-shaded trade-object SVG avatar modeled after the trade (e.g., copper elbow pipe for repiping, ladder for gutter work, EV plug for chargers, sourdough loaf for bakery, barber clippers for fades) with an instant drawer grounded in each client's live services, prices, hours, areas, and FAQs.
+- **Export & Developer Handoff:** Download a developer `.zip` (`index.html`, `styles.css`, `script.js`, `client.config.json`, `interview-brief.md`, `CREDITS.md`, `images/`), a single-file offline `.html` (both preserving 3D tilt/reveals and the interactive mascot helper), copy/import JSON, copy zero-chrome `#demo=` links (`lz-string`), and copy a 3-message outreach sequence.
 
 ## Scripts
 

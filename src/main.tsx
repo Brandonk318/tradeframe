@@ -14,6 +14,7 @@ import App from './App.tsx'
 import './styles/tokens.css'
 import './styles/studio.css'
 import './styles/site-renderer.css'
+import './styles/motion3d.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -89,6 +89,8 @@ function defaultAddons(overrides?: Partial<AddonFlags>): AddonFlags {
     mobileCallBar: true,
     showStamp: true,
     beforeAfterLabels: true,
+    aiHelper: true,
+    motion3d: true,
     ...overrides,
   }
 }

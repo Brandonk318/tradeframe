@@ -13,6 +13,12 @@ import { PARENT_NICHES } from '../src/data/parentNiches'
 import { FONT_PAIRS, THEMES } from '../src/data/themes'
 import { buildStandaloneHtml, exportDeveloperZip } from '../src/services/exporter'
 import {
+  renderHelperAvatarSvg,
+  resolveHelperProfile,
+  TOTAL_AVATAR_ARCHETYPES,
+} from '../src/services/helperAvatars'
+import { answerHelperQuestion } from '../src/services/helperBrain'
+import {
   checkCopyTightness,
   computeCallMath,
   decodeDemoLink,
@@ -159,3 +165,54 @@ describe('Codec, ROI math, and exporters', () => {
     expect(brief).toContain(site.businessName)
   })
 })
+
+describe('Micro-niche trade-object AI helpers & 3D export parity', () => {
+  it('maps every single one of the 200 micro-niches to a valid trade-object SVG mascot', () => {
+    expect(TOTAL_AVATAR_ARCHETYPES).toBeGreaterThanOrEqual(55)
+    const usedKinds = new Set<string>()
+    for (const spec of MICRO_NICHES) {
+      const profile = resolveHelperProfile(spec.slug, spec.parent, spec.name, spec.bizName)
+      expect(profile.mascotName.length).toBeGreaterThan(1)
+      expect(profile.objectLabel.length).toBeGreaterThan(3)
+      const svg = renderHelperAvatarSvg(profile.kind, 44, spec.slug)
+      expect(svg).toContain('<svg')
+      expect(svg).toContain('tf-av-face')
+      usedKinds.add(profile.kind)
+    }
+    expect(usedKinds.size).toBeGreaterThanOrEqual(50)
+
+    // Verify requested micro-niche archetypes specifically
+    expect(resolveHelperProfile('whole-home-repiping', 'plumbing', 'Whole-Home Repiping', 'Test').kind).toBe('pipe')
+    expect(resolveHelperProfile('seamless-aluminum-gutters', 'gutters', 'Seamless Gutters', 'Test').kind).toBe('ladder')
+    expect(resolveHelperProfile('micro-mesh-leaf-guards', 'gutters', 'Leaf Guards', 'Test').kind).toBe('ladder')
+    expect(resolveHelperProfile('ev-charger-install', 'electrical', 'EV Chargers', 'Test').kind).toBe('ev-plug')
+    expect(resolveHelperProfile('sourdough-micro-bakery', 'coffee-bakery', 'Sourdough', 'Test').kind).toBe('sourdough-loaf')
+    expect(resolveHelperProfile('skin-fade-beard-shop', 'barber-grooming', 'Barbershop', 'Test').kind).toBe('barber-clipper')
+  })
+
+  it('answers client-grounded questions with actual prices, hours, areas, and embeds helper + 3D tilt in HTML export', () => {
+    const repipeSpec = MICRO_NICHES.find((m) => m.slug === 'whole-home-repiping')!
+    const site = materializeMicroNiche(repipeSpec)
+    const priceAns = answerHelperQuestion(site, 'What are your starting prices?')
+    expect(priceAns.text).toContain(site.services[0].price)
+    const areaAns = answerHelperQuestion(site, 'What areas do you cover?')
+    expect(areaAns.text).toContain(site.city)
+    const hourAns = answerHelperQuestion(site, 'How fast can you book?')
+    expect(hourAns.text).toContain(site.hours)
+
+    const html = buildStandaloneHtml(
+      site,
+      {
+        slots: { hero: '', inset: '', before: '', after: '', g1: '', g2: '', g3: '', crew: '' },
+        customLogo: '',
+        stamp: '',
+      },
+      'single',
+    )
+    expect(html).toContain('data-ai-helper')
+    expect(html).toContain('Copper Pipe Helper')
+    expect(html).toContain('data-tilt')
+    expect(html).toContain('data-reveal')
+  })
+})
+

@@ -10,11 +10,13 @@ import {
   Upload,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { HelperAvatar } from '../components/HelperAvatar'
 import { PictureAsset } from '../components/PictureAsset'
 import { SiteRenderer } from '../components/SiteRenderer'
 import { MEDIA_CATALOG } from '../data/mediaCatalog'
 import { PARENT_NICHE_MAP } from '../data/parentNiches'
-import { FONT_PAIR_LIST, RADIUS_MODES, THEME_LIST } from '../data/themes'
+import { FONT_PAIR_LIST, RADIUS_MODES, THEME_LIST, THEMES } from '../data/themes'
+import { resolveHelperProfile } from '../services/helperAvatars'
 import { compressImageFile, saveUploadedDataUrl } from '../services/mediaStore'
 import { checkCopyTightness, wordCount } from '../services/siteCodec'
 import {
@@ -210,7 +212,7 @@ export function StudioPage({ site, onChange, onFullScreen, onNotify }: StudioPag
               })}
 
               <div className="st-mono" style={{ marginTop: 6 }}>
-                12 Add-On Toggles
+                14 Add-On Toggles (incl. 3D &amp; AI Helper)
               </div>
               {ADDON_META.map((ad) => (
                 <label className="st-toggle-row" key={ad.key}>
@@ -545,9 +547,39 @@ export function StudioPage({ site, onChange, onFullScreen, onNotify }: StudioPag
 
       <div className="st-canvas-col">
         <div className="st-canvas-bar">
-          <span className="st-mono">
-            {site.businessName} · {site.microNicheName}
-          </span>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              ['--tf-accent' as string]: THEMES[site.theme].accent,
+            }}
+          >
+            <HelperAvatar
+              kind={
+                resolveHelperProfile(
+                  site.microNicheSlug,
+                  site.parentNiche,
+                  site.microNicheName,
+                  site.businessName,
+                ).kind
+              }
+              size={28}
+              animated={false}
+            />
+            <span className="st-mono">
+              {site.businessName} · {site.microNicheName} ·{' '}
+              {
+                resolveHelperProfile(
+                  site.microNicheSlug,
+                  site.parentNiche,
+                  site.microNicheName,
+                  site.businessName,
+                ).mascotName
+              }{' '}
+              AI
+            </span>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div className="st-seg" role="group" aria-label="Preview viewport">
               <button type="button" aria-pressed={vp === 'desktop'} onClick={() => setVp('desktop')} aria-label="Desktop">

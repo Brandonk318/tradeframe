@@ -149,6 +149,8 @@ export interface AddonFlags {
   mobileCallBar: boolean
   showStamp: boolean
   beforeAfterLabels: boolean
+  aiHelper: boolean
+  motion3d: boolean
 }
 
 export interface ServiceItem {
@@ -348,4 +350,6 @@ export const ADDON_META: { key: keyof AddonFlags; label: string; hint: string }[
   { key: 'bookingLink', label: 'Direct Booking', hint: 'Adds Book Online action link' },
   { key: 'googleReviewsLink', label: 'Google Reviews Link', hint: 'Link to public review profile' },
   { key: 'mobileCallBar', label: 'Sticky Mobile Bar', hint: 'Call & text bar on small screens' },
+  { key: 'aiHelper', label: 'Niche AI Helper', hint: 'Custom trade-object mascot assistant' },
+  { key: 'motion3d', label: '3D Motion & Tilt', hint: 'Interactive 3D depth & scroll reveal' },
 ]

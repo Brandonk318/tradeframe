@@ -1,9 +1,11 @@
-import { Copy, Eye, Plus, Search } from 'lucide-react'
+import { Copy, Eye, Plus, Search, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { HelperAvatar } from '../components/HelperAvatar'
 import { PictureAsset } from '../components/PictureAsset'
 import { CATALOG_COUNTS, MICRO_NICHES, MICRO_NICHES_BY_PARENT, pickPhotosForSpec } from '../data/catalog'
 import { PARENT_NICHES } from '../data/parentNiches'
 import { THEMES } from '../data/themes'
+import { type HelperAvatarKind, resolveHelperProfile, TOTAL_AVATAR_ARCHETYPES } from '../services/helperAvatars'
 import type { BusinessCategory, ParentNicheId } from '../types/site'
 
 interface CatalogPageProps {
@@ -11,6 +13,16 @@ interface CatalogPageProps {
   onCloneNiche: (slug: string) => void
   onNotify: (msg: string) => void
 }
+
+const PARADE_MASCOTS: { kind: HelperAvatarKind; label: string; slug: string }[] = [
+  { kind: 'pipe', label: 'Pip · Repiping', slug: 'whole-home-repiping' },
+  { kind: 'ladder', label: 'Rung · Gutters', slug: 'seamless-aluminum-gutters' },
+  { kind: 'ev-plug', label: 'Volt · EV Chargers', slug: 'ev-charger-install' },
+  { kind: 'welder-mask', label: 'Arc · Iron Gates', slug: 'custom-iron-driveway-gates' },
+  { kind: 'trowel', label: 'Notch · Tile', slug: 'curbless-walk-in-showers' },
+  { kind: 'sourdough-loaf', label: 'Crust · Bakery', slug: 'sourdough-micro-bakery' },
+  { kind: 'barber-clipper', label: 'Clip · Barbers', slug: 'skin-fade-beard-shop' },
+]
 
 export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogPageProps) {
   const [query, setQuery] = useState('')
@@ -74,18 +86,33 @@ export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogP
 
   return (
     <div className="st-page">
-      <div className="st-page-head">
+      <div className="st-masthead">
         <div>
+          <span className="st-masthead-kicker">
+            <Sparkles size={12} aria-hidden="true" />
+            {CATALOG_COUNTS.parents} Parent Niches × 5 · {TOTAL_AVATAR_ARCHETYPES} Trade Mascots · GPU 3D Depth
+          </span>
           <h1>Blueprint Catalog</h1>
           <p>
-            Exact recount: <strong>{CATALOG_COUNTS.parents}</strong> parent niches × 5 ={' '}
-            <strong>{CATALOG_COUNTS.micro}</strong> micro-niches ({CATALOG_COUNTS.contractorMicro}{' '}
-            contractors · {CATALOG_COUNTS.smallBizMicro} small business).
+            <strong>{CATALOG_COUNTS.micro}</strong> fast micro-niche sites ({CATALOG_COUNTS.contractorMicro}{' '}
+            contractors · {CATALOG_COUNTS.smallBizMicro} small business) — each with a custom object-character AI helper and 3D motion.
           </p>
         </div>
-        <span className="st-mono">
-          Showing {shownCount} / {CATALOG_COUNTS.micro}
-        </span>
+
+        <div className="st-parade" aria-label="Featured micro-niche mascot helpers">
+          {PARADE_MASCOTS.map((m) => (
+            <button
+              key={m.slug}
+              type="button"
+              className="st-parade-chip"
+              onClick={() => onPreviewNiche(m.slug)}
+              title={`Preview ${m.label}`}
+            >
+              <HelperAvatar kind={m.kind} size={34} />
+              <span>{m.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="st-toolbar">
@@ -94,7 +121,7 @@ export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogP
           <input
             className="st-input"
             type="search"
-            placeholder="Search metal roof, epoxy, sewer, barber, sauna..."
+            placeholder="Search repiping, gutter, metal roof, epoxy, barber, sauna..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search micro-niches"
@@ -132,6 +159,9 @@ export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogP
             Small Biz ({CATALOG_COUNTS.smallBizMicro})
           </button>
         </div>
+        <span className="st-mono" style={{ marginLeft: 'auto' }}>
+          {shownCount} / {CATALOG_COUNTS.micro} shown
+        </span>
       </div>
 
       <div className="st-catalog-layout">
@@ -203,15 +233,24 @@ export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogP
                     {items.map((spec) => {
                       const sibIdx = Math.max(0, allSiblings.findIndex((s) => s.slug === spec.slug))
                       const photos = pickPhotosForSpec(spec, sibIdx)
-                      const swatches = THEMES[spec.theme].swatches
+                      const theme = THEMES[spec.theme]
+                      const swatches = theme.swatches
+                      const helper = resolveHelperProfile(spec.slug, spec.parent, spec.name, spec.bizName)
                       return (
-                        <article className="st-niche-card" key={spec.slug}>
-                          <div className="st-niche-thumb">
+                        <article
+                          className="st-niche-card st-card-lift"
+                          key={spec.slug}
+                          style={{ ['--tf-accent' as string]: theme.accent }}
+                        >
+                          <div className="st-niche-thumb" onClick={() => onPreviewNiche(spec.slug)}>
                             <PictureAsset photoRef={photos.hero.ref} alt={spec.name} />
                             <span className="st-swatches" aria-hidden="true">
                               <i style={{ background: swatches[0] }} />
                               <i style={{ background: swatches[1] }} />
                               <i style={{ background: swatches[2] }} />
+                            </span>
+                            <span className="st-card-mascot" title={`${helper.mascotName} — ${helper.objectLabel}`}>
+                              <HelperAvatar kind={helper.kind} size={32} animated={false} />
                             </span>
                           </div>
                           <div className="st-niche-body">
@@ -220,7 +259,7 @@ export function CatalogPage({ onPreviewNiche, onCloneNiche, onNotify }: CatalogP
                               {spec.bizName} · ${spec.avgJobUsd.toLocaleString('en-US')} avg
                             </div>
                             <div className="st-niche-sig">
-                              {spec.heroVariant} · {spec.servicesVariant.split('-')[0]} · {spec.galleryVariant}
+                              {helper.mascotName} ({helper.objectLabel.replace(' Helper', '')}) · {spec.heroVariant}
                             </div>
                             <div className="st-niche-acts">
                               <button

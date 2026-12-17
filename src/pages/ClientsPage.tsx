@@ -1,7 +1,10 @@
 import { Copy, Files, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { HelperAvatar } from '../components/HelperAvatar'
 import { PictureAsset } from '../components/PictureAsset'
 import { PARENT_NICHE_MAP } from '../data/parentNiches'
+import { THEMES } from '../data/themes'
+import { resolveHelperProfile } from '../services/helperAvatars'
 import { encodeDemoLink } from '../services/siteCodec'
 import { type ClientSite, type PipelineStage, STAGE_META } from '../types/site'
 
@@ -135,10 +138,24 @@ export function ClientsPage({
       <div className="st-client-grid">
         {filtered.map((site) => {
           const stage = STAGE_META.find((s) => s.id === site.stage) ?? STAGE_META[0]
+          const helper = resolveHelperProfile(
+            site.microNicheSlug,
+            site.parentNiche,
+            site.microNicheName,
+            site.businessName,
+          )
           return (
-            <article className="st-client-card" key={site.id} data-active={site.id === activeId ? 'true' : 'false'}>
+            <article
+              className="st-client-card st-card-lift"
+              key={site.id}
+              data-active={site.id === activeId ? 'true' : 'false'}
+              style={{ ['--tf-accent' as string]: THEMES[site.theme].accent }}
+            >
               <div className="st-client-thumb" onClick={() => onSelectAndEdit(site.id)}>
                 <PictureAsset photoRef={site.photos.hero.ref} alt={site.businessName} />
+                <span className="st-card-mascot" title={`${helper.mascotName} — ${helper.objectLabel}`}>
+                  <HelperAvatar kind={helper.kind} size={34} animated={false} />
+                </span>
               </div>
               <div className="st-client-body">
                 <div className="st-client-top">
